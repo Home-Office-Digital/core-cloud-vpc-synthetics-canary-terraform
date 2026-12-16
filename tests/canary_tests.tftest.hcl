@@ -18,6 +18,10 @@ variables {
 
 mock_provider "aws" {}
 
+mock_provider "aws" {
+  alias = "untagged"
+}
+
 run "s3_security_defaults" {
   command = plan
 

@@ -225,10 +225,15 @@ data "archive_file" "slack_zip" {
 }
 
 resource "aws_s3_object" "slack_forwarder_package" {
+  # S3 objects accept at most 10 tags; provider default_tags (org tags) would exceed
+  # that, so these objects use an alias provider that has no default_tags.
+  provider = aws.untagged
+
   bucket = aws_s3_bucket.canary_bucket.bucket
   key    = "slack_forwarder.zip"
   source = data.archive_file.slack_zip.output_path
-  tags   = local.tags
+  # Re-upload when the zip content changes.
+  source_hash = data.archive_file.slack_zip.output_md5
 }
 
 resource "aws_signer_signing_profile" "slack_forwarder" {

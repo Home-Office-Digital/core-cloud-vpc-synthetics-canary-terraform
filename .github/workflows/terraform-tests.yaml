@@ -96,6 +96,11 @@ jobs:
 
       - run: terraform fmt -check -recursive
       - run: terraform init -backend=false
+      # In real use the caller (Terragrunt root) supplies the untagged provider alias.
+      # Provide a throwaway one so validate can resolve it.
+      - name: Provide untagged provider alias for validate
+        run: |
+          printf 'provider "aws" {\n  alias  = "untagged"\n  region = "eu-west-2"\n}\n' > ci_untagged_provider.tf
       - run: terraform validate -no-color
       - run: terraform test -no-color -verbose
 
