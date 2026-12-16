@@ -13,6 +13,29 @@ Before using this module, ensure you have the following:
 - AWS credentials configured.
 - Terraform installed.
 - A working knowledge of Terraform.
+- An `aws` provider alias named `untagged`, configured by the caller **without** `default_tags`.
+
+### Provider alias `aws.untagged`
+
+The module uploads two zip files with `aws_s3_object` (the canary script and the Slack forwarder). S3 objects accept at most 10 tags, which is fewer than a typical org-wide `default_tags` set, so these objects use `provider = aws.untagged`. The module sets no tags on them.
+
+The caller must configure that alias, for example in the generated `provider.tf`:
+
+```hcl
+provider "aws" {
+  default_tags {
+    tags = local.tags
+  }
+  region = "eu-west-2"
+}
+
+provider "aws" {
+  alias  = "untagged"
+  region = "eu-west-2"
+}
+```
+
+When the module is called directly (not as a Terragrunt root), pass it with `providers = { aws.untagged = aws.untagged }`.
 
 ## Getting Started
 

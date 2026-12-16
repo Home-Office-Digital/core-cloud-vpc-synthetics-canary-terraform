@@ -188,10 +188,18 @@ data "archive_file" "canary_zip" {
 }
 
 resource "aws_s3_object" "canary_script" {
+  # S3 objects accept at most 10 tags; provider default_tags (org tags) would exceed
+  # that, so these objects use an alias provider that has no default_tags.
+  provider = aws.untagged
+
   bucket = aws_s3_bucket.canary_bucket.bucket
   key    = "connectivity_check.js.zip"
   source = data.archive_file.canary_zip.output_path
-  tags   = local.tags
+  # Re-upload when the zip content changes.
+  source_hash = data.archive_file.canary_zip.output_md5
+
+  # Versioning must be on first so version_id is populated for the canary's s3_version.
+  depends_on = [aws_s3_bucket_versioning.canary_bucket]
 }
 
 resource "aws_synthetics_canary" "vpc_connectivity" {
@@ -203,6 +211,8 @@ resource "aws_synthetics_canary" "vpc_connectivity" {
   handler              = "connectivity_check.handler"
   s3_bucket            = aws_s3_bucket.canary_bucket.bucket
   s3_key               = aws_s3_object.canary_script.key
+  # Track the object version so a re-uploaded zip updates the deployed canary.
+  s3_version = aws_s3_object.canary_script.version_id
 
   schedule {
     expression = "rate(15 minutes)"
