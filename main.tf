@@ -197,6 +197,9 @@ resource "aws_s3_object" "canary_script" {
   source = data.archive_file.canary_zip.output_path
   # Re-upload when the zip content changes.
   source_hash = data.archive_file.canary_zip.output_md5
+
+  # Versioning must be on first so version_id is populated for the canary's s3_version.
+  depends_on = [aws_s3_bucket_versioning.canary_bucket]
 }
 
 resource "aws_synthetics_canary" "vpc_connectivity" {
@@ -208,6 +211,8 @@ resource "aws_synthetics_canary" "vpc_connectivity" {
   handler              = "connectivity_check.handler"
   s3_bucket            = aws_s3_bucket.canary_bucket.bucket
   s3_key               = aws_s3_object.canary_script.key
+  # Track the object version so a re-uploaded zip updates the deployed canary.
+  s3_version = aws_s3_object.canary_script.version_id
 
   schedule {
     expression = "rate(15 minutes)"
